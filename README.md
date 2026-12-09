@@ -1,20 +1,30 @@
 # Textile Weave Digital Lab | المعمل الرقمي لتكنولوجيا التركيب النسيجي
 
-المعمل الرقمي المفتوح المرافق لكتاب **تكنولوجيا التركيب النسيجي: البنية، الخواص، والأداء**.
+المعمل الرقمي مفتوح للجميع، والرابط الرئيسي ورمز QR **لم يتغيرا**:
 
-- يضم ست أدوات تعليمية: شبكة التعاشق واللقي، مولّد المبرد والأطلس، فحص النسيج المزدوج، معامل التغطية، مقارنة العينات، وتشخيص الأخطاء.
-- مفتوح لكل من يمتلك الرابط، بدون تسجيل أو كود تفعيل.
-- يعمل داخل المتصفح على الهاتف والكمبيوتر؛ لا يتطلب خدمات خلفية أو قاعدة بيانات.
-- النماذج تعليمية ولا تمثل اعتمادًا صناعيًا لبرنامج نول.
+https://profahmedbaghdady.github.io/textile-weave-lab/
 
-## تفعيل موقع GitHub Pages
+## دليل الربط بصفحات الكتاب
 
-من المستودع: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: main → Folder: /(root) → Save**.
+الصفحات المذكورة مطابقة للإصدار **v24** من الكتاب. كل عنوان مبحث مدرج أدناه يتضمن رابطًا قابلًا للضغط في ملف Word وPDF.
 
-الرابط المتوقع **بعد التفعيل**: https://profahmedbaghdady.github.io/textile-weave-lab/
+| الأداة | المبحث والصفحة | رابط مباشر |
+| --- | --- | --- |
+| شبكة التعاشق واللقي | 1.3 ص32؛ 5.1 ص136 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#editor) |
+| مولّد المبرد والأطلس | 2.3 ص66؛ 2.4 ص88 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#generator) |
+| فحص النسيج المزدوج | 5.7 ص195 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#layers) |
+| حاسبة معامل التغطية | 1.4 ص36 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#cover) |
+| مقارنة نتائج العينات | 4.2 ص126 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#tests) |
+| دليل تشخيص الأخطاء | 4.3 ص130؛ 5.16 ص265 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#errors) |
+| التيري | 5.11 ص233 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#terry) |
+| الشاش الحقيقي | 5.14 ص250 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#leno) |
+| النسج الوبري وجهًا لوجه | 5.13 ص245 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#velvet) |
+| الجيوب والأنابيب في المزدوج | 5.10 ص224 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#tube) |
 
-**لا تعتمد رمز QR المطبوع قبل اختبار الرابط المنشور من جهاز مستقل.** نستخدم رمزًا واحدًا لهذا الرابط في الكتاب كله.
+## حدود الاستخدام
 
-## الأمان والملكية
+الرسومات والحاسبات نماذج تعليمية، ولا تقدم شروط تشغيل صناعية معتمدة أو نتائج اختبارات فعلية. لا يُنشر متن الكتاب أو ملف PDF الكامل على GitHub.
 
-لا ترفع كتاب PDF الكامل أو بيانات شخصية أو مفاتيح سرية. الشفرة المنشورة بموقع عام يمكن للزائر الوصول إليها.
+## النشر
+
+موقع HTML/CSS/JS ثابت على GitHub Pages، ويمكن تحديث الأدوات دون تغيير رمز QR أو رابط الموقع الرئيسي.
