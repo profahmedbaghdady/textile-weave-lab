@@ -20,7 +20,7 @@ function floats(g){const a=[];for(let i=0;i<g[0].length;i++){const seq=g.map(row
 function stats(m){const G=grid(m),w=G.flat().reduce((a,b)=>a+b,0);return {cols:m.ends,rows:m.picks,shafts:uniqueCols(G),rp:period(G,'y'),cp:period(G,'x'),maxFloat:floats(G),raised:w,pct:100*w/(m.picks*m.ends)}}
 function setOptions(sel,selected){sel.innerHTML=models.map(m=>`<option value="${esc(m.id)}"${m.id===selected?' selected':''}>${esc(m.title)} (${esc(m.section)})</option>`).join('')}
 function takeModel(){return byId[currentId] || models[0]}
-function updateModelId(id){if(!byId[id])return;currentId=id;el('lab25-search').value='';el('lab25-group').value='all';showModelList();showCurrent();for(let name of ['lab25-loom-model','lab25-3d-model','lab25-quiz-model'])el(name).value=id}
+function updateModelId(id){if(!byId[id])return;currentId=id;el('lab25-search').value='';el('lab25-group').value='all';showModelList();showCurrent();for(let name of ['lab25-loom-model','lab25-3d-model','lab25-quiz-model'])el(name).value=id;resetFocus(byId[id])}
 function go(id){const b=document.querySelector(`[data-tab="${id}"]`);if(b)b.click();if(id==='loom')drawLoom();if(id==='view3d')draw3D();if(id==='quiz')newQuestion()}
 function renderGrid(holder,m,focus=null){const G=grid(m);holder.style.setProperty('--cols',m.ends);holder.innerHTML='';for(let j=m.picks-1;j>=0;j--)for(let i=0;i<m.ends;i++){let c=document.createElement('div');c.className='lab25-bit'+(G[j][i]?' up':'')+(focus&&focus.i===i&&focus.j===j?' focus':'');c.textContent=m.ends<11?'':(G[j][i]?'1':'0');c.title=`فتلة ${i+1}، لحمة ${j+1}: ${G[j][i]?'السداء أعلى':'اللحمة أعلى'}`;holder.append(c)}}
 function showModelList(){let text=el('lab25-search').value.trim().toLowerCase(), grp=el('lab25-group').value;let filtered=models.filter(m=>(grp==='all'||m.section===grp)&&(!text||[m.title,m.id,m.section,m.tags].some(v=>String(v).toLowerCase().includes(text))));el('lab25-model-list').innerHTML=filtered.map(m=>`<button class="lab25-model-item${m.id===currentId?' selected':''}" type="button" data-model="${m.id}"><strong>${esc(m.title)}</strong><small>المبحث ${m.section} · ص ${m.page} · ${m.ends} فتلة × ${m.picks} لحمة</small></button>`).join('')||'<p class="lab25-small">لا توجد مطابقة للبحث.</p>';el('lab25-model-list').querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>{currentId=b.dataset.model;showModelList();showCurrent()})}
@@ -110,15 +110,138 @@ function startLoom(){
  loomTimer=setInterval(()=>loomAdvance(1),Number.isFinite(ms)&&ms>=200?ms:900);
  el('lab25-loom-play').textContent='إيقاف';
 }
-function threeProjection(x,y,z,width,height,scale){let cosy=Math.cos(angleYaw),siny=Math.sin(angleYaw),coxp=Math.cos(anglePitch),sinp=Math.sin(anglePitch),rx=x*cosy-y*siny,ry=x*siny+y*cosy,rz=z,yy=ry*coxp-rz*sinp,zz=ry*sinp+rz*coxp;return {x:width/2+rx*scale,y:height/2+yy*scale-z*.2*scale,depth:zz}}
-function draw3D(){const c=el('lab25-3d-canvas'),ctx=c.getContext('2d');const m=byId[el('lab25-3d-model').value]||takeModel(),g=grid(m),W=c.width,H=c.height;
-ctx.clearRect(0,0,W,H);const maxN=Math.max(m.ends,m.picks);const scale= (Math.min(W,H)*.65/maxN) *Number(el('lab25-3d-zoom').value)/100;const segments=[];const sW=el('lab25-3d-warp').checked,sF=el('lab25-3d-weft').checked;
-function shapePoint(x,y,z){const a=threeProjection((x-(m.ends-1)/2),(y-(m.picks-1)/2),z,W,H,scale);return a}
-function add(kind,color,index,fixed){let count=kind==='warp'?m.picks:m.ends;let pts=[];for(let k=0;k<(count-1)*7+1;k++){let t=k/7;let x=kind==='warp'?fixed:t,y=kind==='warp'?t:fixed;let near=Math.round(t),nearC=Math.min(count-1,Math.max(0,near));let isWarpUp=kind==='warp'?g[nearC][fixed]:g[fixed][nearC];let z= (kind==='warp'?(isWarpUp?.35:-.35):(isWarpUp?-.35:.35));let smoothZ=z*.85+.15*z*Math.cos(Math.PI*(t-near));pts.push(shapePoint(x,y,smoothZ))}for(let i=1;i<pts.length;i++)segments.push({a:pts[i-1],b:pts[i],depth:(pts[i-1].depth+pts[i].depth)/2,color,kind})}
-if(sW)for(let i=0;i<m.ends;i++)add('warp','#216f98',i,i);if(sF)for(let j=0;j<m.picks;j++)add('weft','#d58b32',j,j);
-segments.sort((a,b)=>a.depth-b.depth);ctx.lineCap='round';for(const s of segments){ctx.lineWidth=10;ctx.strokeStyle='rgba(10,36,49,.16)';ctx.beginPath();ctx.moveTo(s.a.x+1.2,s.a.y+1.2);ctx.lineTo(s.b.x+1.2,s.b.y+1.2);ctx.stroke();ctx.lineWidth=7.2;ctx.strokeStyle=s.color;ctx.beginPath();ctx.moveTo(s.a.x,s.a.y);ctx.lineTo(s.b.x,s.b.y);ctx.stroke()}
-ctx.fillStyle='#23485e';ctx.font='20px Arial';ctx.fillText(m.title,16,28);ctx.font='15px Arial';ctx.fillText('نموذج هندسي تخطيطي · ليس بمقياس حقيقي',16,H-18);
-el('lab25-3d-info').textContent=`التركيب: ${m.title} (المبحث ${m.section}، صفحة ${m.page}). يقتصر العرض هنا على رسم مسارات خيوط مثالية متقاربة، دون تشوهات الشد أو الضغط أو المعالجة. استخدمه لقراءة اتجاه التعاشق ولا تستنتج منه خواصًا مقاسة.`}
+// 3D v3.2. An explanatory geometric model of a single-plane W, NOT a physical loom simulator.
+function threeProjection(x,y,z,W,H,scale){
+  const cy=Math.cos(angleYaw),sy=Math.sin(angleYaw),cp=Math.cos(anglePitch),sp=Math.sin(anglePitch);
+  const rx=x*cy-y*sy, ry=x*sy+y*cy;
+  return {x:W/2+rx*scale,y:H/2+(ry*sp-z*cp)*scale,depth:ry*cp+z*sp};
+}
+function threeFocus(){
+  const m=byId[el('lab25-3d-model').value]||takeModel();
+  let i=Math.max(0,Math.min(m.ends-1,Math.round(Number(el('lab32-end').value||1)-1)));
+  let j=Math.max(0,Math.min(m.picks-1,Math.round(Number(el('lab32-pick').value||1)-1)));
+  el('lab32-end').value=i+1;el('lab32-pick').value=j+1;
+  return {m,i,j};
+}
+function resetFocus(model){
+  const m=model||(byId[el('lab25-3d-model').value]||takeModel());
+  el('lab32-end').max=m.ends;el('lab32-pick').max=m.picks;
+  el('lab32-end').value=Math.ceil(m.ends/2);el('lab32-pick').value=Math.ceil(m.picks/2);
+  draw3D();
+}
+function draw3D(){
+  const c=el('lab25-3d-canvas'),ctx=c.getContext('2d');if(!ctx)return;
+  const {m,i:focusI,j:focusJ}=threeFocus();const g=grid(m),W=c.width,H=c.height;
+  const mode=el('lab32-3d-mode').value,showWarp=el('lab25-3d-warp').checked,showWeft=el('lab25-3d-weft').checked;
+  const fade=el('lab32-3d-fade').checked,zoom=Number(el('lab25-3d-zoom').value)/100;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f8fbfd';ctx.fillRect(0,0,W,H);
+  const widthCount=mode==='single'?2.6:mode==='window'?Math.min(4,m.ends):m.ends;
+  const heightCount=mode==='single'?2.6:mode==='window'?Math.min(4,m.picks):m.picks;
+  const spread=Math.max(widthCount,heightCount);
+  const scale=(mode==='single'?Math.min(W*.66,H*.80)/1.7:Math.min(W*.67,H*.74)/(spread*Math.SQRT2))*zoom;
+  let x0=0,x1=m.ends-1,y0=0,y1=m.picks-1;
+  if(mode==='window'){
+    x0=Math.min(Math.max(0,focusI-1),Math.max(0,m.ends-4));x1=Math.min(m.ends-1,x0+3);
+    y0=Math.min(Math.max(0,focusJ-1),Math.max(0,m.picks-4));y1=Math.min(m.picks-1,y0+3);
+  }
+  if(mode==='single'){x0=focusI-.9;x1=focusI+.9;y0=focusJ-.9;y1=focusJ+.9;}
+  const centreX=(x0+x1)/2,centreY=(y0+y1)/2;
+  const pr=(x,y,z)=>threeProjection(x-centreX,y-centreY,z,W,H,scale);
+  const row=Number(g[focusJ][focusI]);
+  const heightAt=(kind,fixed,t)=>{
+    if(mode==='single'){
+      const onTop=kind==='warp'?row===1:row===0;
+      const distance=t-(kind==='warp'?focusJ:focusI);
+      return (onTop?.43:-.43)*Math.exp(-4.5*distance*distance);
+    }
+    const max=kind==='warp'?m.picks:m.ends;
+    const t0=Math.max(0,Math.min(max-1,Math.floor(t)));
+    const t1=Math.max(0,Math.min(max-1,t0+1));
+    const u=Math.max(0,Math.min(1,t-t0));const h=u*u*(3-2*u);
+    const atop=n=>kind==='warp'?g[n][fixed]===1:g[fixed][n]===0;
+    const h0=atop(t0)? .42:-.42,h1=atop(t1)? .42:-.42;
+    return h0*(1-h)+h1*h;
+  };
+  const yarns=[];
+  function addYarn(kind,fixed,selected){
+    const start=kind==='warp'?y0:x0,end=kind==='warp'?y1:x1;
+    const count=Math.max(12,Math.ceil((end-start)*20)),points=[];
+    for(let s=0;s<=count;s++){
+      const t=start+(end-start)*s/count;
+      points.push(pr(kind==='warp'?fixed:t,kind==='warp'?t:fixed,heightAt(kind,fixed,t)));
+    }
+    const isStrong=!fade||selected||mode==='single';
+    for(let k=1;k<points.length;k++)yarns.push({a:points[k-1],b:points[k],depth:(points[k-1].depth+points[k].depth)/2,kind,alpha:isStrong?1:.20});
+  }
+  const warpIds=mode==='single'?[focusI]:Array.from({length:Math.floor(x1)-Math.ceil(x0)+1},(_,k)=>Math.ceil(x0)+k);
+  const weftIds=mode==='single'?[focusJ]:Array.from({length:Math.floor(y1)-Math.ceil(y0)+1},(_,k)=>Math.ceil(y0)+k);
+  if(showWarp)for(let x of warpIds)addYarn('warp',x,x===focusI);
+  if(showWeft)for(let y of weftIds)addYarn('weft',y,y===focusJ);
+  const tubeWidth=Math.max(6,Math.min(29,scale*.25));
+  ctx.lineJoin='round';
+  if(mode==='single'){
+    const upper=row===1?'warp':'weft';
+    const plotYarn=(kind)=>{
+      const fixed=kind==='warp'?focusI:focusJ;
+      const t0=kind==='warp'?y0:x0,t1=kind==='warp'?y1:x1;
+      const path=new Path2D();
+      for(let k=0;k<=100;k++){
+        const t=t0+(t1-t0)*k/100;
+        const pt=pr(kind==='warp'?fixed:t,kind==='warp'?t:fixed,heightAt(kind,fixed,t));
+        if(k===0)path.moveTo(pt.x,pt.y);else path.lineTo(pt.x,pt.y);
+      }
+      const color=kind==='warp'?'#1b688e':'#d38b23';
+      ctx.lineCap='round';ctx.lineWidth=tubeWidth+4;
+      ctx.strokeStyle=kind==='warp'?'#0b3f59':'#8b5815';ctx.stroke(path);
+      ctx.lineWidth=tubeWidth;ctx.strokeStyle=color;ctx.stroke(path);
+      ctx.lineWidth=tubeWidth*.22;ctx.strokeStyle='rgba(255,255,255,.38)';ctx.stroke(path);
+    };
+    if(showWarp&&showWeft){plotYarn(upper==='warp'?'weft':'warp');plotYarn(upper)}
+    else if(showWarp)plotYarn('warp');else if(showWeft)plotYarn('weft');
+  }else{
+    yarns.sort((a,b)=>a.depth-b.depth);ctx.lineCap='butt';
+    for(const s of yarns){
+      ctx.globalAlpha=s.alpha;
+      const color=s.kind==='warp'?'#1b688e':'#d38b23';
+      ctx.lineWidth=tubeWidth+2;ctx.strokeStyle=s.kind==='warp'?'#0b3f59':'#8b5815';
+      ctx.beginPath();ctx.moveTo(s.a.x,s.a.y);ctx.lineTo(s.b.x,s.b.y);ctx.stroke();
+      ctx.lineWidth=tubeWidth;ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(s.a.x,s.a.y);ctx.lineTo(s.b.x,s.b.y);ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;const spot=pr(focusI,focusJ,.55);
+  if(showWarp&&showWeft&&mode!=='single'){
+    ctx.save();ctx.setLineDash([8,6]);ctx.lineWidth=3;ctx.strokeStyle='#c4485b';
+    ctx.beginPath();ctx.arc(spot.x,spot.y,tubeWidth*1.45+10,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  ctx.fillStyle='#204b60';ctx.font='bold 20px Tahoma, Arial';ctx.textAlign='left';
+  ctx.fillText(mode==='single'?'نقطة تعاشق واحدة':mode==='window'?'نافذة تعاشق 4 × 4':'التكرار الكامل',20,34);
+  ctx.font='14px Tahoma, Arial';ctx.fillStyle='#5e7784';
+  ctx.fillText('النموذج هندسي للتوضيح وليس محاكاة لخامات أو أنوال فعلية',20,H-24);
+  const yes=row===1;
+  const info='فتلة السداء '+(focusI+1)+' × اللحمة '+(focusJ+1)+': '+(yes?'السداء أعلى اللحمة':'اللحمة أعلى السداء')+'. قيمة خلية التعاشق W('+(focusJ+1)+','+(focusI+1)+') = '+row+'.';
+  el('lab32-3d-result').innerHTML='<strong>'+(yes?'السداء أعلى':'اللحمة أعلى')+'</strong><span>'+info+'</span>';
+  el('lab25-3d-info').textContent='التركيب: '+m.title+'، المبحث '+m.section+'، صفحة '+m.page+'. عند التراكيب المزدوجة والوبرية والشاش، يشرح هذا النموذج ترتيب السداء واللحمة في W فقط ولا يعيد تمثيل مسارات الطبقات أو أجهزة التكوين مجسمًا.';
+  renderMini3D(m,focusI,focusJ);
+}
+function renderMini3D(m,fi,fj){
+  const holder=el('lab32-mini');if(!holder)return;const g=grid(m);
+  holder.innerHTML='';holder.style.gridTemplateColumns='repeat('+m.ends+',minmax(0,1fr))';
+  for(let j=m.picks-1;j>=0;j--)for(let i=0;i<m.ends;i++){
+    const b=document.createElement('button');b.type='button';
+    b.className='lab32-mini-cell'+(g[j][i]?' up':'')+(fi===i&&fj===j?' selected':'');
+    b.title='السداء '+(i+1)+'، اللحمة '+(j+1)+'، '+(g[j][i]?'السداء أعلى':'اللحمة أعلى');
+    b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(fi===i&&fj===j));
+    b.onclick=()=>{el('lab32-end').value=i+1;el('lab32-pick').value=j+1;draw3D()};holder.appendChild(b);
+  }
+}
+function update3DOrientation(){
+  const choice=el('lab32-3d-angle').value;
+  if(choice==='top'){angleYaw=0;anglePitch=Math.PI/2}
+  else if(choice==='low'){angleYaw=-.44;anglePitch=.34}
+  else{angleYaw=-.62;anglePitch=.77}
+  draw3D();
+}
 function quizPick(){const m=byId[el('lab25-quiz-model').value]||takeModel(),g=grid(m),pick=Math.floor(Math.random()*m.picks),end=Math.floor(Math.random()*m.ends),kind=Math.floor(Math.random()*4);let prompt,choices,correct,expl;
 if(kind===0){prompt=`في نموذج «${m.title}»، عند الفتلة ${end+1} واللحمة ${pick+1}، أي خيط يظهر أعلى؟`;choices=['السداء أعلى','اللحمة أعلى'];correct=g[pick][end]?'السداء أعلى':'اللحمة أعلى';expl=`من صف اللحمة ${pick+1} وعمود الفتلة ${end+1}، الخلية تساوي ${g[pick][end]}؛ القيمة 1 تعني السداء أعلى.`}
 else if(kind===1){prompt=`في نموذج «${m.title}»، على أي درقة يقع خيط السداء رقم ${end+1}؟`;correct=String(m.draft[end]);let n=m.lift[0].length;choices=[...new Set([correct,String(mod(m.draft[end],n)+1),String(mod(m.draft[end]+1,n)+1),String(mod(m.draft[end]+2,n)+1)])];expl=`الخيط رقم ${end+1} مرتبط بالدرقة ${correct} بحسب خطة اللقي، ولا يصح جمع أعمدة مختلفة على درقة واحدة.`}
@@ -143,7 +266,20 @@ function fixOldPresets(){const preset=el('preset'),n=el('gridn');if(preset&&n){c
 const banner=document.createElement('p');banner.className='lab25-small';banner.textContent='تنبيه: مبرد 2/2 يتكرر في دورات من 4 فتل ولحمات. الأطلس هنا يُعرض بتكرار خماسي صالح، ولا يُعمّم على قياسات أخرى دون اختبار القاسم المشترك.';el('editor').append(banner)}
 function init(){if(!Array.isArray(models)||models.length===0){alert('تعذر تحميل بيانات نماذج الكتاب');return}if(goodModelIds.length!==models.length){console.error('Failed matrix verification',models.filter(m=>!matrixCheck(m)));el('lab25-model-detail').textContent='خطأ في بيانات المصفوفة. لم يتم اعتماد الأطلس.';return}setOptions(el('lab25-loom-model'),currentId);setOptions(el('lab25-3d-model'),currentId);setOptions(el('lab25-quiz-model'),currentId);setOptions(el('lab25-compare-a'),'honeycomb');setOptions(el('lab25-compare-b'),'bedford');el('lab25-search').oninput=showModelList;el('lab25-group').onchange=showModelList;document.querySelectorAll('[data-lab25-open]').forEach(b=>b.onclick=()=>go(b.dataset.lab25Open));document.querySelectorAll('.lab25-dynamic-card').forEach(b=>b.onclick=()=>go(b.dataset.go));showModelList();showCurrent();wireDownloads();
  document.querySelectorAll('[data-loom-phase]').forEach(b=>b.onclick=()=>{loomPhase=Number(b.dataset.loomPhase);stopLoom();drawLoom()});el('lab25-loom-prev').onclick=()=>loomAdvance(-1);el('lab25-loom-next').onclick=()=>loomAdvance(1);el('lab25-loom-play').onclick=startLoom;el('lab25-loom-model').onchange=()=>{loomAt=0;loomPhase=0;stopLoom();drawLoom()};el('lab25-loom-speed').onchange=()=>{if(loomTimer!==null){stopLoom();startLoom()}};drawLoom();
-const c=el('lab25-3d-canvas');c.addEventListener('pointerdown',e=>{drag3d={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!drag3d)return;angleYaw+=(e.clientX-drag3d.x)/160;anglePitch=Math.min(1.55,Math.max(-1.55,anglePitch+(e.clientY-drag3d.y)/170));drag3d={x:e.clientX,y:e.clientY};draw3D()});c.addEventListener('pointerup',()=>drag3d=null);c.addEventListener('pointercancel',()=>drag3d=null);el('lab25-3d-zoom').oninput=draw3D;el('lab25-3d-warp').onchange=draw3D;el('lab25-3d-weft').onchange=draw3D;el('lab25-3d-model').onchange=draw3D;el('lab25-3d-reset').onclick=()=>{angleYaw=-.54;anglePitch=.82;el('lab25-3d-zoom').value=105;draw3D()};draw3D();
+const c=el('lab25-3d-canvas');
+c.addEventListener('pointerdown',e=>{drag3d={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!drag3d)return;angleYaw+=(e.clientX-drag3d.x)/230;anglePitch=Math.min(1.54,Math.max(.15,anglePitch+(e.clientY-drag3d.y)/240));drag3d={x:e.clientX,y:e.clientY};draw3D()});
+c.addEventListener('pointerup',()=>drag3d=null);c.addEventListener('pointercancel',()=>drag3d=null);
+el('lab25-3d-zoom').oninput=draw3D;el('lab25-3d-warp').onchange=draw3D;el('lab25-3d-weft').onchange=draw3D;
+el('lab32-3d-fade').onchange=draw3D;el('lab32-end').oninput=draw3D;el('lab32-pick').oninput=draw3D;
+el('lab32-3d-mode').onchange=draw3D;el('lab32-3d-angle').onchange=update3DOrientation;
+el('lab25-3d-model').onchange=()=>resetFocus();
+el('lab25-3d-reset').onclick=()=>{
+ el('lab32-3d-mode').value='single';el('lab32-3d-angle').value='iso';el('lab25-3d-zoom').value=105;
+ el('lab25-3d-warp').checked=true;el('lab25-3d-weft').checked=true;el('lab32-3d-fade').checked=true;
+ update3DOrientation();resetFocus();
+};
+resetFocus();
 el('lab25-quiz-new').onclick=newQuestion;el('lab25-quiz-model').onchange=newQuestion;el('lab25-quiz-reset').onclick=()=>{quizCount=quizCorrect=0;el('lab25-quiz-count').textContent='0';el('lab25-quiz-correct').textContent='0';newQuestion()};newQuestion();el('lab25-compare-run').onclick=compareModel;el('lab25-compare-csv').onclick=()=>downloadText('weave-comparison.csv',compareLast,'text/csv');compareModel();for(let id of ['lab25-color-family','lab25-warp-seq','lab25-weft-seq','lab25-c1','lab25-c2'])el(id).oninput=colorMatrix;el('lab25-color-png').onclick=saveColorPNG;colorMatrix();showPhotos();fixOldPresets();
 if(el('terryStep')){el('terryStep').oninput=updateTerryCorrected;el('terryLoop').oninput=updateTerryCorrected;el('terryPrev').onclick=()=>{el('terryStep').value=Math.max(1,Number(el('terryStep').value)-1);updateTerryCorrected()};el('terryNext').onclick=()=>{el('terryStep').value=Math.min(4,Number(el('terryStep').value)+1);updateTerryCorrected()};updateTerryCorrected();}
 console.info('Textile lab v3 ready:',models.length,'models, all W=PD verified');}
