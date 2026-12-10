@@ -7,7 +7,7 @@ const el = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mod = (n,m) => ((n%m)+m)%m;
 let currentId = 'honeycomb', quizCount=0, quizCorrect=0, quizQuestion=null;
-let loomAt=0, loomTimer=null, angleYaw=-.54, anglePitch=.82, drag3d=null, compareLast='';
+let loomAt=0, loomPhase=0, loomTimer=null, angleYaw=-.54, anglePitch=.82, drag3d=null, compareLast='';
 const site='https://profahmedbaghdady.github.io/textile-weave-lab/';
 function grid(m){return m.rows.map(row=>[...row].map(Number))}
 function draftAndLifts(M){const g=grid(M),draft=M.draft, l=M.lift;return {g,draft,l}}
@@ -32,11 +32,84 @@ function downloadBlob(name,blob){const url=URL.createObjectURL(blob),a=document.
 function downloadText(name,text,type){downloadBlob(name,new Blob([text],{type:type+';charset=utf-8'}))}
 function savePNG(m){const svg=makeGridSVG(m,820),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;let ctx=c.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);c.toBlob(blob=>{downloadBlob('weave-'+m.id+'.png',blob);URL.revokeObjectURL(url)},'image/png')};img.onerror=()=>{URL.revokeObjectURL(url);alert('تعذر إنشاء ملف PNG؛ استخدم SVG.')};img.src=url}
 function wireDownloads(){el('lab25-csv').onclick=()=>downloadText('weave-'+currentId+'.csv',toCSV(takeModel()),'text/csv');el('lab25-svg').onclick=()=>downloadText('weave-'+currentId+'.svg',makeGridSVG(takeModel()),'image/svg+xml');el('lab25-png').onclick=()=>savePNG(takeModel());el('lab25-json').onclick=()=>downloadText('weave-'+currentId+'.json',JSON.stringify(takeModel(),null,2),'application/json')}
-function buildLoomSVG(m,pick){const up=m.lift[pick],G=grid(m),n=m.ends,S=m.lift[0].length;let parts=[`<rect x="0" y="0" width="780" height="380" rx="9" fill="#f8fbfd"/>`,`<text x="35" y="30" font-size="18" fill="#12445d">اللحمة ${pick+1} / ${m.picks}</text>`];const gap=Math.min(52,550/n),start=110;for(let i=0;i<n;i++){let shaft=m.draft[i]-1,y=up[shaft]?107:205,x=start+i*gap;parts.push(`<path d="M ${x} 80 L ${x} ${y} Q ${x+7} ${y+8} ${x+7} ${y+22} L ${x} 306" fill="none" stroke="${up[shaft]?'#227aa0':'#c27c24'}" stroke-width="5"/>`,`<text x="${x}" y="338" font-size="12" text-anchor="middle" fill="#345">${i+1}</text>`,`<text x="${x}" y="62" font-size="11" text-anchor="middle" fill="#345">د${m.draft[i]}</text>`)}parts.push('<path d="M 85 162 H 690" stroke="#b24e56" stroke-width="7" stroke-linecap="round"/><text x="690" y="153" font-size="15" text-anchor="end" fill="#b24e56">اللحمة المختارة</text>');parts.push(`<text x="38" y="363" font-size="13" fill="#555">اللون الأزرق: سداء مرفوع · البرتقالي: سداء منخفض</text></svg>`);return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 380" width="100%">'+parts.join('').replace('</svg>','')+'</svg>'}
-function drawLoom(){const m=byId[el('lab25-loom-model').value]||takeModel();loomAt=mod(loomAt,m.picks);el('lab25-loom-svg').innerHTML=buildLoomSVG(m,loomAt).replace(/^<svg[^>]*>|<\/svg>$/g,'');const raised=m.lift[loomAt].map((x,i)=>x?i+1:0).filter(Boolean);el('lab25-loom-info').innerHTML=`<strong>اللحمة ${loomAt+1} من ${m.picks}.</strong><p>الدرق المرفوعة: <b>${raised.length?raised.join('، '):'لا توجد'}</b>. بقية الدرق منخفضة.</p><p>فحص تعاشق هذه اللحمة: <code>${m.rows[loomAt]}</code>.</p><p class="lab25-small">المبحث ${m.section}، صفحة ${m.page}. المحاكاة تصف الرفع فقط ولا تحدد برنامج ماكينة أو حركة الجاكار الفعلية.</p>`;el('lab25-loom-lift').innerHTML=htmlTable(['درقة',...m.lift[loomAt].map((_,i)=>i+1)],[['الحالة',...m.lift[loomAt].map(x=>x?'مرفوعة':'منخفضة')]])}
-function loomAdvance(d){const m=byId[el('lab25-loom-model').value]||takeModel();loomAt=mod(loomAt+d,m.picks);drawLoom()}
-function stopLoom(){if(loomTimer!==null){clearInterval(loomTimer);loomTimer=null}el('lab25-loom-play').textContent='تشغيل الحركة'}
-function startLoom(){if(loomTimer!==null){stopLoom();return}const ms=Number(el('lab25-loom-speed').value);loomTimer=setInterval(()=>loomAdvance(1),ms);el('lab25-loom-play').textContent='إيقاف'}
+// Conceptual loom cycle with four distinct teaching states, not machine timing.
+const loomStages=[
+  {title:'١. تكوين النفس',key:'shed',note:'تُرفع أو تُخفض مجموعات السداء وفق صف الرفع المرتبط بخطة اللقي. يتكوّن ممر اللحمة.'},
+  {title:'٢. إدخال اللحمة',key:'pick',note:'تتحرك اللحمة خلال النفس المفتوح بين مجموعة السداء المرتفعة والمجموعة المنخفضة. نوع وسيلة الإدخال غير ممثل.'},
+  {title:'٣. الضرب بالمشط',key:'beat',note:'بعد إدخال اللحمة يدفع المشط اللحمة الجديدة في اتجاه حدّ القماش المنسوج. المسافات هنا رمزية.'},
+  {title:'٤. العودة والتغذية والسحب',key:'reset',note:'تعود عناصر التمثيل لوضع الاستعداد للدورة التالية. التغذية وسحب القماش حركتان ثانويتان مبسّطتان، ولا تُحسب سرعة أو شد أو توقيت فعلي.'}
+];
+function buildLoomSVG(m,pick,phase){
+ const raise=m.lift[pick],G=grid(m),n=m.ends,stage=loomStages[phase],beating=phase===2,resetting=phase===3;
+ const gap=Math.min(61,580/n),startX=390-(n-1)*gap/2;
+ let upper=[],lower=[],pins=[],labels=[];
+ for(let i=0;i<n;i++){
+   const x=startX+i*gap,shaft=m.draft[i]-1,isUp=Boolean(raise[shaft]);
+   const tension=isUp?138:241;
+   let path=`M ${x} 75 Q ${x} 118 ${x} ${tension} L ${x} 315`;
+   const line=`<path d="${path}" stroke="${isUp?'#1b769a':'#b47d2d'}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+   (isUp?upper:lower).push(line);
+   labels.push(`<text x="${x}" y="347" font-size="12" fill="#204355" text-anchor="middle">${i+1}</text>`);
+   pins.push(`<circle cx="${x}" cy="${tension}" r="5" fill="${isUp?'#1b769a':'#b47d2d'}" stroke="white" stroke-width="1"/>`);
+ }
+ const clothY=270, reedY=beating?256:220;
+ let parts=[`<rect x="0" y="0" width="780" height="390" rx="10" fill="#f8fbfd"/>`,
+ `<text x="22" y="30" font-size="18" fill="#12445d">${stage.title} • اللحمة ${pick+1} من ${m.picks}</text>`,
+ `<rect x="78" y="276" width="620" height="33" fill="#e4e9ed" stroke="#b7c8d1"/>`,
+ `<path d="M 78 ${clothY} H 699" stroke="#647d8a" stroke-width="3" stroke-dasharray="8 5"/>`,
+ `<text x="699" y="264" font-size="13" text-anchor="end" fill="#536b77">حد القماش</text>`,
+ ...lower
+ ];
+ // Draw the weft between the lower and upper warp overlays. The overlap ordering
+ // visually illustrates which threads pass over the inserted pick.
+ if(phase===1||phase===2||phase===3){
+   const y=beating||resetting?267:193;
+   const to=phase===1?682:690;
+   parts.push(`<path d="M 78 ${y} H ${to}" stroke="#bc475d" stroke-width="8" stroke-linecap="round"/>`);
+   parts.push(`<text x="695" y="${y-12}" font-size="13" text-anchor="end" fill="#a2384c">اللحمة ${pick+1}</text>`);
+ }
+ parts.push(...upper,...pins,...labels);
+ // Reed spans the cloth width, and its schematic advance is represented along
+ // the warp direction (down the page), not sideways across the fabric width.
+ parts.push(`<rect x="79" y="${reedY}" width="620" height="10" rx="3" fill="#4d6674" opacity=".92"/>`);
+ parts.push(`<text x="692" y="${reedY-10}" font-size="13" text-anchor="end" fill="#3b5361">المشط${beating?' ← ضربة':' (راجع)'}</text>`);
+ if(phase===0){parts.push(`<text x="390" y="190" font-size="14" text-anchor="middle" fill="#486572">فتحة النفس جاهزة لمرور اللحمة</text>`)}
+ if(phase===3){parts.push(`<path d="M 110 310 l 0 28 m -7 -9 l 7 9 7 -9" stroke="#647d8a" stroke-width="2" fill="none"/>`,
+ `<text x="125" y="325" font-size="12" fill="#526c78">سحب القماش (رمزي)</text>`,
+ `<path d="M 670 117 l 0 -25 m -7 9 l 7 -9 7 9" stroke="#647d8a" stroke-width="2" fill="none"/>`,
+ `<text x="655" y="84" font-size="12" text-anchor="end" fill="#526c78">تغذية السداء (رمزية)</text>`)}
+ // Conceptual side-view inset of shed separation: not a mechanical cross-section.
+ parts.push(`<rect x="18" y="90" width="100" height="92" rx="6" fill="white" stroke="#d0dee5"/>`,
+ `<text x="67" y="106" text-anchor="middle" font-size="11" fill="#536b77">مقطع النفس</text>`,
+ `<path d="M 25 120 Q 55 118 105 132" stroke="#1b769a" stroke-width="3" fill="none"/>`,
+ `<path d="M 25 169 Q 55 164 105 153" stroke="#b47d2d" stroke-width="3" fill="none"/>`,
+ `<path d="M 29 143 H 100" stroke="#bc475d" stroke-width="3" stroke-dasharray="6 3"/>`);
+ parts.push(`<text x="23" y="375" font-size="12" fill="#465e6a">الأزرق: السداء المرفوع | البرتقالي: السداء المنخفض | الأحمر: اللحمة | الرسم غير مرسوم بمقياس</text>`);
+ return parts.join('');
+}
+function drawLoom(){
+ const m=byId[el('lab25-loom-model').value]||takeModel();loomAt=mod(loomAt,m.picks);loomPhase=mod(loomPhase,4);
+ const lift=m.lift[loomAt],g=grid(m),bad=[];
+ for(let i=0;i<m.ends;i++)if(g[loomAt][i]!==lift[m.draft[i]-1])bad.push(i+1);
+ const svg=el('lab25-loom-svg');svg.innerHTML=buildLoomSVG(m,loomAt,loomPhase);
+ const raised=lift.map((x,i)=>x?i+1:0).filter(Boolean),phase=loomStages[loomPhase];
+ el('lab25-loom-info').innerHTML=`<strong>${phase.title} • اللحمة ${loomAt+1} من ${m.picks}.</strong><p>${phase.note}</p><p>الدرق المرفوعة: <b>${raised.length?raised.join('، '):'لا توجد'}</b>، وبقية الدرق منخفضة.</p><p>صف التعاشق: <code dir="ltr">${m.rows[loomAt]}</code></p><p class="lab25-small">${bad.length?'تحذير: تعارض عند الفتل '+bad.join('، '):'التحقق الحسابي ناجح: صف التعاشق مطابق لخطة اللقي والرفع لهذه اللحمة.'} المبحث ${m.section}، ص ${m.page}. النموذج يشرح ترتيب الحركة فقط دون زاوية عمود المرفق أو سرعة الآلة أو شد السداء.</p>`;
+ el('lab25-loom-lift').innerHTML=htmlTable(['درقة',...lift.map((_,i)=>i+1)],[['الحالة',...lift.map(x=>x?'مرفوعة':'منخفضة')]]);
+ const status=el('lab25-loom-progress');if(status){status.textContent=`المرحلة ${loomPhase+1} من 4 • اللحمة ${loomAt+1} من ${m.picks}`;status.setAttribute('aria-live','polite')}
+ for(let b of document.querySelectorAll('[data-loom-phase]'))b.classList.toggle('active',Number(b.dataset.loomPhase)===loomPhase);
+ if(bad.length)stopLoom();
+}
+function loomAdvance(delta){
+ const m=byId[el('lab25-loom-model').value]||takeModel();const count=m.picks*4;
+ const linear=mod(loomAt*4+loomPhase+delta,count);loomAt=Math.floor(linear/4);loomPhase=linear%4;drawLoom();
+}
+function stopLoom(){if(loomTimer!==null){clearInterval(loomTimer);loomTimer=null}el('lab25-loom-play').textContent='تشغيل المراحل'}
+function startLoom(){
+ if(loomTimer!==null){stopLoom();return}
+ const ms=Number(el('lab25-loom-speed').value);
+ loomTimer=setInterval(()=>loomAdvance(1),Number.isFinite(ms)&&ms>=200?ms:900);
+ el('lab25-loom-play').textContent='إيقاف';
+}
 function threeProjection(x,y,z,width,height,scale){let cosy=Math.cos(angleYaw),siny=Math.sin(angleYaw),coxp=Math.cos(anglePitch),sinp=Math.sin(anglePitch),rx=x*cosy-y*siny,ry=x*siny+y*cosy,rz=z,yy=ry*coxp-rz*sinp,zz=ry*sinp+rz*coxp;return {x:width/2+rx*scale,y:height/2+yy*scale-z*.2*scale,depth:zz}}
 function draw3D(){const c=el('lab25-3d-canvas'),ctx=c.getContext('2d');const m=byId[el('lab25-3d-model').value]||takeModel(),g=grid(m),W=c.width,H=c.height;
 ctx.clearRect(0,0,W,H);const maxN=Math.max(m.ends,m.picks);const scale= (Math.min(W,H)*.65/maxN) *Number(el('lab25-3d-zoom').value)/100;const segments=[];const sW=el('lab25-3d-warp').checked,sF=el('lab25-3d-weft').checked;
@@ -69,7 +142,7 @@ let k=Math.max(0,h-14);out.push(`<path d="M 55 215 Q 130 ${215-k*(step===4?1:.15
 function fixOldPresets(){const preset=el('preset'),n=el('gridn');if(preset&&n){const oldReset=el('reset');const orig=oldReset.onclick;oldReset.onclick=()=>{let size=Number(n.value)||8;if(preset.value==='twill'){if(size%4!==0){size=8;n.value=8}matrix=Array.from({length:size},(_,j)=>Array.from({length:size},(_,i)=>Number(mod(i-j,4)<2)));refresh();return}if(preset.value==='satin'){size=5;n.value=5;matrix=Array.from({length:5},(_,j)=>Array.from({length:5},(_,i)=>Number(i===mod(j*2,5))));refresh();return}orig()};preset.onchange=()=>{if(preset.value==='satin')n.value=5;else if(preset.value==='twill')n.value=8}}
 const banner=document.createElement('p');banner.className='lab25-small';banner.textContent='تنبيه: مبرد 2/2 يتكرر في دورات من 4 فتل ولحمات. الأطلس هنا يُعرض بتكرار خماسي صالح، ولا يُعمّم على قياسات أخرى دون اختبار القاسم المشترك.';el('editor').append(banner)}
 function init(){if(!Array.isArray(models)||models.length===0){alert('تعذر تحميل بيانات نماذج الكتاب');return}if(goodModelIds.length!==models.length){console.error('Failed matrix verification',models.filter(m=>!matrixCheck(m)));el('lab25-model-detail').textContent='خطأ في بيانات المصفوفة. لم يتم اعتماد الأطلس.';return}setOptions(el('lab25-loom-model'),currentId);setOptions(el('lab25-3d-model'),currentId);setOptions(el('lab25-quiz-model'),currentId);setOptions(el('lab25-compare-a'),'honeycomb');setOptions(el('lab25-compare-b'),'bedford');el('lab25-search').oninput=showModelList;el('lab25-group').onchange=showModelList;document.querySelectorAll('[data-lab25-open]').forEach(b=>b.onclick=()=>go(b.dataset.lab25Open));document.querySelectorAll('.lab25-dynamic-card').forEach(b=>b.onclick=()=>go(b.dataset.go));showModelList();showCurrent();wireDownloads();
- el('lab25-loom-prev').onclick=()=>loomAdvance(-1);el('lab25-loom-next').onclick=()=>loomAdvance(1);el('lab25-loom-play').onclick=startLoom;el('lab25-loom-model').onchange=()=>{loomAt=0;stopLoom();drawLoom()};el('lab25-loom-speed').onchange=()=>{if(loomTimer!==null){stopLoom();startLoom()}};drawLoom();
+ document.querySelectorAll('[data-loom-phase]').forEach(b=>b.onclick=()=>{loomPhase=Number(b.dataset.loomPhase);stopLoom();drawLoom()});el('lab25-loom-prev').onclick=()=>loomAdvance(-1);el('lab25-loom-next').onclick=()=>loomAdvance(1);el('lab25-loom-play').onclick=startLoom;el('lab25-loom-model').onchange=()=>{loomAt=0;loomPhase=0;stopLoom();drawLoom()};el('lab25-loom-speed').onchange=()=>{if(loomTimer!==null){stopLoom();startLoom()}};drawLoom();
 const c=el('lab25-3d-canvas');c.addEventListener('pointerdown',e=>{drag3d={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!drag3d)return;angleYaw+=(e.clientX-drag3d.x)/160;anglePitch=Math.min(1.55,Math.max(-1.55,anglePitch+(e.clientY-drag3d.y)/170));drag3d={x:e.clientX,y:e.clientY};draw3D()});c.addEventListener('pointerup',()=>drag3d=null);c.addEventListener('pointercancel',()=>drag3d=null);el('lab25-3d-zoom').oninput=draw3D;el('lab25-3d-warp').onchange=draw3D;el('lab25-3d-weft').onchange=draw3D;el('lab25-3d-model').onchange=draw3D;el('lab25-3d-reset').onclick=()=>{angleYaw=-.54;anglePitch=.82;el('lab25-3d-zoom').value=105;draw3D()};draw3D();
 el('lab25-quiz-new').onclick=newQuestion;el('lab25-quiz-model').onchange=newQuestion;el('lab25-quiz-reset').onclick=()=>{quizCount=quizCorrect=0;el('lab25-quiz-count').textContent='0';el('lab25-quiz-correct').textContent='0';newQuestion()};newQuestion();el('lab25-compare-run').onclick=compareModel;el('lab25-compare-csv').onclick=()=>downloadText('weave-comparison.csv',compareLast,'text/csv');compareModel();for(let id of ['lab25-color-family','lab25-warp-seq','lab25-weft-seq','lab25-c1','lab25-c2'])el(id).oninput=colorMatrix;el('lab25-color-png').onclick=saveColorPNG;colorMatrix();showPhotos();fixOldPresets();
 if(el('terryStep')){el('terryStep').oninput=updateTerryCorrected;el('terryLoop').oninput=updateTerryCorrected;el('terryPrev').onclick=()=>{el('terryStep').value=Math.max(1,Number(el('terryStep').value)-1);updateTerryCorrected()};el('terryNext').onclick=()=>{el('terryStep').value=Math.min(4,Number(el('terryStep').value)+1);updateTerryCorrected()};updateTerryCorrected();}
