@@ -1,30 +1,51 @@
-# Textile Weave Digital Lab | المعمل الرقمي لتكنولوجيا التركيب النسيجي
+# المعمل الرقمي لتكنولوجيا التركيب النسيجي | Textile Weave Digital Lab v3
 
-المعمل الرقمي مفتوح للجميع، والرابط الرئيسي ورمز QR **لم يتغيرا**:
+ملحق رقمي مفتوح للجميع لكتاب **تكنولوجيا التركيب النسيجي: البنية، الخواص، والأداء**. تُشغَّل الأدوات من الهاتف أو الكمبيوتر، دون حساب أو رمز تفعيل.
 
-https://profahmedbaghdady.github.io/textile-weave-lab/
+**رابط واحد ورمز QR واحد لكل الكتاب:** https://profahmedbaghdady.github.io/textile-weave-lab/
 
-## دليل الربط بصفحات الكتاب
+## مكونات الإصدار v3
 
-الصفحات المذكورة مطابقة للإصدار **v24** من الكتاب. كل عنوان مبحث مدرج أدناه يتضمن رابطًا قابلًا للضغط في ملف Word وPDF.
+- 17 أداة/قسمًا تفاعليًا؛ منها الأدوات السابقة وأطلس للمصفوفات، ومحاكاة حركة الدرق، وعرض خيوط ثلاثي الأبعاد، واختبار ذاتي، ومقارنة التراكيب، والتأثيرات اللونية النسجية، وأطلس صور حقيقية مرخصة.
+- 23 مصفوفة من بيانات البناء الأصلية للكتاب؛ اجتازت مراجعة حسابية مستقلة لإعادة بناء **968 خلية** من اللقي والرفع وفق علاقة `W[j,i]=P[j,qᵢ]`. **هذا فحص حسابي، لا اختبارًا على نول أو ضمانًا للتطابق البصري مع كل اللوحات الـ88.**
+- تصدير المصفوفات بصيغ CSV وSVG وPNG وJSON. صور الأطلس تأتي من Wikimedia Commons بروابط إلى أصحابها وتراخيصها.
 
-| الأداة | المبحث والصفحة | رابط مباشر |
-| --- | --- | --- |
-| شبكة التعاشق واللقي | 1.3 ص32؛ 5.1 ص136 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#editor) |
-| مولّد المبرد والأطلس | 2.3 ص66؛ 2.4 ص88 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#generator) |
-| فحص النسيج المزدوج | 5.7 ص195 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#layers) |
-| حاسبة معامل التغطية | 1.4 ص36 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#cover) |
-| مقارنة نتائج العينات | 4.2 ص126 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#tests) |
-| دليل تشخيص الأخطاء | 4.3 ص130؛ 5.16 ص265 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#errors) |
-| التيري | 5.11 ص233 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#terry) |
-| الشاش الحقيقي | 5.14 ص250 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#leno) |
-| النسج الوبري وجهًا لوجه | 5.13 ص245 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#velvet) |
-| الجيوب والأنابيب في المزدوج | 5.10 ص224 | [افتح](https://profahmedbaghdady.github.io/textile-weave-lab/#tube) |
+## دليل الأدوات وربطها بالكتاب v25
 
-## حدود الاستخدام
+| الأداة | المبحث/الصفحة في النسخة v25 | الرابط |
+|---|---|---|
+| شبكة التعاشق واللقي | 1.3 ص32 و5.1 ص136 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#editor) |
+| المبرد والأطلس | 2.3 ص66 و2.4 ص88 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#generator) |
+| فحص النسيج المزدوج | 5.7 ص195 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#layers) |
+| معامل التغطية | 1.4 ص36 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#cover) |
+| مقارنة نتائج العينات | 4.2 ص126 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#tests) |
+| تشخيص أخطاء التصميم | 4.3 ص130 و5.16 ص265 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#errors) |
+| التيري ثلاثي اللحمات | 5.11 ص233 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#terry) |
+| الشاش الحقيقي | 5.14 ص250 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#leno) |
+| الوبر وجهًا لوجه | 5.13 ص245 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#velvet) |
+| الجيوب والأنابيب | 5.10 ص224 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#tube) |
+| 23 مصفوفة بنائية أصلية | المباحث 5.1–5.15 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#models) |
+| محاكاة حركة الدرق | 1.3 و5.1 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#loom) |
+| عرض خيوط ثلاثي الأبعاد | نماذج مختارة من الفصلين 2 و5 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#view3d) |
+| اختبار الفهم الهندسي | 5.16 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#quiz) |
+| مقارنة التراكيب | 4.1 و5.16 | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#compare-weaves) |
+| التأثيرات اللونية النسجية | الفصل الثاني | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#colors) |
+| صور عينات حقيقية | الفصلان الثاني والخامس | [فتح الأداة](https://profahmedbaghdady.github.io/textile-weave-lab/#atlas) |
 
-الرسومات والحاسبات نماذج تعليمية، ولا تقدم شروط تشغيل صناعية معتمدة أو نتائج اختبارات فعلية. لا يُنشر متن الكتاب أو ملف PDF الكامل على GitHub.
+## تشغيل الملفات محليًا
 
-## النشر
+افتح `index.html` في متصفح حديث، مع وجود `lab-v3.js` و`book-models.js` و`lab-v3.css` في المجلد نفسه. لا يحتاج الحساب والنماذج الهندسية إلى اتصال، بينما **الصور الفوتوغرافية المرخصة تُحمّل من مواقعها الأصلية وتحتاج إنترنت**.
 
-موقع HTML/CSS/JS ثابت على GitHub Pages، ويمكن تحديث الأدوات دون تغيير رمز QR أو رابط الموقع الرئيسي.
+## حدود منهجية أساسية
+
+- المحاكاة تعليمية وتستخدم أبعادًا هندسية مبسطة. لا تُستنتج منها الخواص المقاسة أو إعدادات تشغيل ماكينة فعلية.
+- محاكاة التيري تصف ضربتين غير كاملتين ثم ضربة كاملة لمجموعة من **ثلاث لحمات**، مع سداء أرضية وسداء وبر. لا توجد «لحمة وبر» مستقلة في هذا المثال.
+- فحوص اللقي والرفع تخص نموذج الدرق المثالي. قد يتطلب النسج الصناعي أنظمة وخططًا أكثر تفصيلًا.
+- صور العينات مرخصة ومذكورة المصدر في الموقع؛ ليست صورًا مجهرية موثقة بعينات الكتاب أو أشرطة مقياس تجريبية.
+- لا يُنشر الكتاب الكامل أو بيانات شخصية على هذا المستودع.
+
+## تدقيق الإصدار
+
+اختبار متصفح على الكمبيوتر والموبايل، عدم وجود استثناءات JavaScript في الاختبارات، وتنزيل CSV/SVG/PNG/JSON ناجح للنموذج المختبر. لا يدعي ذلك اختبارات صناعية أو توافقًا مضمونًا مع كل الأجهزة والمتصفحات.
+
+التحديثات المستقبلية لا تغير عنوان الموقع أو رمز QR.
